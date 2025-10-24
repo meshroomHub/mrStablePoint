@@ -1,10 +1,10 @@
 {
     "header": {
-        "releaseVersion": "2026.1.0-develop",
+        "releaseVersion": "2026.1.0+develop",
         "fileVersion": "2.0",
         "nodesVersions": {
             "CameraInit": "12.0",
-            "Publish": "1.3",
+            "CopyFiles": "1.3",
             "SPAR3D": "1.0"
         },
         "template": true
@@ -13,26 +13,28 @@
         "CameraInit_1": {
             "nodeType": "CameraInit",
             "position": [
-                -333,
-                -78
+                0,
+                0
             ],
             "inputs": {}
         },
-        "Publish_1": {
-            "nodeType": "Publish",
+        "CopyFiles_1": {
+            "nodeType": "CopyFiles",
             "position": [
-                97,
-                -59
+                400,
+                0
             ],
             "inputs": {
-                "output": "{SPAR3D_1.output}"
+                "inputFiles": [
+                    "{SPAR3D_1.output}"
+                ]
             }
         },
         "SPAR3D_1": {
             "nodeType": "SPAR3D",
             "position": [
-                -114,
-                -59
+                200,
+                0
             ],
             "inputs": {
                 "inputImages": "{CameraInit_1.output}",
