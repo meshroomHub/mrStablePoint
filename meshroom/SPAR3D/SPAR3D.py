@@ -1,6 +1,5 @@
 __version__ = "2.0"
 
-from re import M
 from meshroom.core import desc
 from meshroom.core.utils import VERBOSE_LEVEL
 from pyalicevision import parallelization as avpar
@@ -10,16 +9,18 @@ class SPAR3DBlockSize(desc.Parallelization):
         import math
 
         size = node.size
-        if node.attribute('blockSize').value:
-            nbBlocks = int(math.ceil(float(size) / float(node.attribute('blockSize').value)))
-            return node.attribute('blockSize').value, size, nbBlocks
+        if node.attribute("blockSize").value:
+            nbBlocks = int(math.ceil(float(size) / float(node.attribute("blockSize").value)))
+            return node.attribute("blockSize").value, size, nbBlocks
         else:
             return size, size, 1
 
 
 class SPAR3D(desc.Node):
+    """
+    This node computes a mesh from a monocular image using the StablePointAware3d deep model.
+    """
     category = "Mesh Generation"
-    documentation = """This node computes a mesh from a monocular image using the StablePointAware3d deep model."""
     
     gpu = desc.Level.INTENSIVE
 
@@ -30,27 +31,27 @@ class SPAR3D(desc.Node):
         desc.File(
             name="inputImages",
             label="Input Images",
-            description="sfmData filepath",
+            description="Input SfMData filepath.",
             value="",
         ),
         desc.IntParam(
             name="textureResolution",
             label="Texture Resolution",
             value=1024,
-            description="Texture atlas resolution. Default: 1024",
+            description="Texture atlas resolution. Default: 1024.",
             range=(256, 4096, 64),
         ),
         desc.FloatParam(
             name="foregroundRatio",
             label="Foreground Ratio",
             value=1.3,
-            description="Ratio of the foreground size to the image size. Only used when --no-remove-bg is not specified. Default: 1.3",
+            description="Ratio of the foreground size to the image size. Only used when --no-remove-bg is not specified. Default: 1.3.",
             range=(0.5, 2.0, 0.01),
         ),
         desc.ChoiceParam(
             name="remeshOption",
             label="Remesh Option",
-            description="Remeshing option",
+            description="Remeshing option.",
             values=["none", "triangle", "quad"],
             value="none",
             exclusive=True,
@@ -58,7 +59,7 @@ class SPAR3D(desc.Node):
         desc.ChoiceParam(
             name="reductionCountType",
             label="Reduction Count Type",
-            description="Vertex count type",
+            description="Vertex count type.",
             values=["keep", "vertex", "faces"],
             value="keep",
             exclusive=True,
@@ -73,7 +74,7 @@ class SPAR3D(desc.Node):
         desc.ChoiceParam(
             name="device",
             label="Device",
-            description="Model execution device",
+            description="Model execution device.",
             values=["cpu", "cuda"],
             value="cuda",
             exclusive=True,
@@ -84,7 +85,7 @@ class SPAR3D(desc.Node):
             value=False,
             description="Use low VRAM mode. SPAR3D consumes 10.5GB of VRAM by default. "
                         "This mode will reduce the VRAM consumption to roughly 7GB but in exchange "
-                        "the model will be slower. Default: False",
+                        "the model will be slower. Default: False.",
             enabled=lambda node: node.device.value == "cuda",
         ),
         desc.IntParam(
@@ -105,8 +106,8 @@ class SPAR3D(desc.Node):
 
     outputs = [
         desc.File(
-            name='output',
-            label='Output Folder',
+            name="output",
+            label="Output Folder",
             description="Output folder containing the computed meshes.",
             value="{nodeCacheFolder}",
         ),
@@ -123,9 +124,8 @@ class SPAR3D(desc.Node):
         self.image_paths = image_paths
 
     def processChunk(self, chunk):
-        from spar3d.models.mesh import QUAD_REMESH_AVAILABLE, TRIANGLE_REMESH_AVAILABLE
         from spar3d.system import SPAR3D
-        from spar3d.utils import foreground_crop, get_device, remove_background
+        from spar3d.utils import foreground_crop, remove_background
 
         from transparent_background import Remover
 
@@ -134,12 +134,11 @@ class SPAR3D(desc.Node):
         import torch
         import os
         from contextlib import nullcontext
-        import numpy as np
         from pathlib import Path
         try:
             chunk.logManager.start(chunk.node.verboseLevel.value)
             if not chunk.node.inputImages.value:
-                chunk.logger.warning('No input folder given.')
+                chunk.logger.warning("No input folder given.")
 
             self.get_image_paths(chunk.node)
             chunk_image_paths = self.image_paths[chunk.range.start:chunk.range.end]
@@ -148,12 +147,12 @@ class SPAR3D(desc.Node):
             if chunk.node.device.value == "cuda" and torch.cuda.is_available():
                 device = "cuda"
             elif chunk.node.device.value == "cuda" and not torch.cuda.is_available():
-                chunk.logger.warning('CUDA is not available, running on CPU')
+                chunk.logger.warning("CUDA is not available, running on CPU.")
 
             # Initialize models
             print("Loading stable point aware 3d model...")
 
-            spar3d_model_path = os.getenv('STABLEPOINTAWARE3D_MODEL_PATH')
+            spar3d_model_path = os.getenv("STABLEPOINTAWARE3D_MODEL_PATH")
             model = SPAR3D.from_pretrained(
                 spar3d_model_path,
                 config_name="config.yaml",
@@ -168,7 +167,7 @@ class SPAR3D(desc.Node):
             idx = 0
 
             # computation
-            chunk.logger.info(f'Starting computation on chunk {chunk.range.iteration + 1}/{chunk.range.fullSize // chunk.range.blockSize + int(chunk.range.fullSize != chunk.range.blockSize)}...')
+            chunk.logger.info(f"Starting computation on chunk {chunk.range.iteration + 1}/{chunk.range.fullSize // chunk.range.blockSize + int(chunk.range.fullSize != chunk.range.blockSize)}...")
 
             for idx, path in enumerate(chunk_image_paths):
 
@@ -217,7 +216,7 @@ class SPAR3D(desc.Node):
                 out_points_path = os.path.join(outputDirPath, points_file_name)
                 glob_dict["point_clouds"][0].export(out_points_path)
 
-            chunk.logger.info('SPAR3D end')
+            chunk.logger.info("SPAR3D end")
         finally:
             chunk.logManager.end()
 
@@ -237,5 +236,5 @@ def get_image_paths_list(input_path):
                     image_paths.append(Path(v.getImage().getImagePath()))
             image_paths.sort()
     else:
-        raise ValueError(f"Input path '{input_path}' is not a valid path (folder or sfmData file).")
+        raise ValueError(f"Input path '{input_path}' is not a valid path (folder or SfMData file).")
     return image_paths
