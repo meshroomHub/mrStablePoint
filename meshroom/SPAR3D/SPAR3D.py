@@ -112,7 +112,7 @@ class SPAR3D(desc.Node):
         ),
     ]
 
-    def preprocess(self, node):
+    def get_image_paths(self, node):
         input_path = node.inputImages.value
 
         image_paths = get_image_paths_list(input_path)
@@ -141,6 +141,7 @@ class SPAR3D(desc.Node):
             if not chunk.node.inputImages.value:
                 chunk.logger.warning('No input folder given.')
 
+            self.get_image_paths(chunk.node)
             chunk_image_paths = self.image_paths[chunk.range.start:chunk.range.end]
 
             device = "cpu"
