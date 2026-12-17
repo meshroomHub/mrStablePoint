@@ -20,7 +20,7 @@ class SPAR3D(desc.Node):
     """
     This node computes a mesh from a monocular image using the StablePointAware3d deep model.
     """
-    category = "Mesh Generation"
+    category = "Mesh/Image to 3D"
     
     gpu = desc.Level.INTENSIVE
 
